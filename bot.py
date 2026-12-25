@@ -88,12 +88,7 @@ async def touch_user(user_id: int):
         )
 
 
-async def save_file(code: str, message_ids: list[int]):
-    async with db_pool.acquire() as conn:
-        await conn.execute(
-            "INSERT INTO files (code, message_ids) VALUES ($1, $2) ON CONFLICT (code) DO UPDATE SET message_ids = files.message_ids || EXCLUDED.message_ids",
-            code, message_ids
-        )
+"INSERT INTO files (code, message_ids) VALUES ($1, $2) ON CONFLICT (code) DO UPDATE SET message_ids = files.message_ids || EXCLUDED.message_ids",
 
 async def get_stats():
     async with db_pool.acquire() as conn:
