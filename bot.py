@@ -72,42 +72,28 @@ async def get_channels():
         return [(r["chat_id"], r["join_link"]) for r in rows]
 
 
+ )
+
+
+async def get_file(code: str):
+ async with db_pool.acquire() as conn:
+        row = await conn.fetchrow("SELECT message_ids FROM files WHERE code = $1", code)
+        return row["message_ids"] if row else None
+
+async def touch_user(user_id: int):
+    async with db_pool.acquire() as conn:
+        await conn.execute(
+            "INSERT INTO users (user_id) VALUES ($1) ON CONFLICT DO NOTHING",
+            user_id
+        )
+
+
 async def save_file(code: str, message_ids: list[int]):
     async with db_pool.acquire() as conn:
         await conn.execute(
             "INSERT INTO files (code, message_ids) VALUES ($1, $2) ON CONFLICT (code) DO UPDATE SET message_ids = files.message_ids || EXCLUDED.message_ids",
             code, message_ids
         )
-
-
-async def save_file(code: str, message_ids: list[int]):
-    async with db_pool.acquire() as conn:
-        await conn.execute(
-            "INSERT INTO files (code, message_ids) VALUES ($1, $2) ON CONFLICT (code) DO UPDATE SET message_ids = files.message_ids || $2",
-            code, message_ids
-        )
-
-
-async def save_file(code: str, message_id: int):
-    async with db_pool.acquire() as conn:
-        await conn.execute(
-            "INSERT INTO files (code, message_id) VALUES ($1, $2)", code, message_id
-        )
-
-
-async def get_file(code: str):
-    async with db_pool.acquire() as conn:
-        row = await conn.fetchrow("SELECT message_id FROM files WHERE code = $1", code)
-        return row["message_id"] if row else None
-
-
-async def touch_user(user_id: int):
-    async with db_pool.acquire() as conn:
-        await conn.execute(
-            "INSERT INTO users (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
-            user_id,
-        )
-
 
 async def get_stats():
     async with db_pool.acquire() as conn:
@@ -190,15 +176,15 @@ async def check_membership_callback(update: Update, context: ContextTypes.DEFAUL
     await deliver_file(query.message.chat_id, message_id, context)
 
 
-async def deliver_file(chat_id: int, message_id: int, context: ContextTypes.DEFAULT_TYPE):
+async def deliver_file(chat_id: int, message_ids: list[int]):
     try:
-        await context.bot.copy_message(
-            chat_id=chat_id, from_chat_id=LOG_CHANNEL_ID, message_id=message_id
-        )
+        for mid in message_ids:
+            await context.bot.copy_message(
+                chat_id=chat_id, from_chat_id=LOG_CHANNEL_ID, message_id=mid
+            )
     except Exception as e:
         logger.error(f"Failed to deliver file: {e}")
-        await context.bot.send_message(chat_id, "❌ مشکلی در ارسال فایل پیش اومد.")
-
+        await context.bot.send_message(chat_id, "خطا در ارسال فایل")
 
 async def admin_upload_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handles files sent by the admin in private chat."""
