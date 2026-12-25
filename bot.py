@@ -198,18 +198,22 @@ async def admin_upload_handler(update: Update, context: ContextTypes.DEFAULT_TYP
     if not has_media:
         return
 
+    # Check if caption has "code:XXX"
+    code = None
+    caption = msg.caption or ""
+    if caption.startswith("code:"):
+        code = caption.split("code:")[1].split()[0]
+    else:
+        code = secrets.token_urlsafe(6).replace("-", "a").replace("_", "b")
+
     forwarded = await context.bot.copy_message(
         chat_id=LOG_CHANNEL_ID, from_chat_id=msg.chat_id, message_id=msg.message_id
     )
-
-    code = secrets.token_urlsafe(6).replace("-", "a").replace("_", "b")
-    await save_file(code, forwarded.message_id)
+    await save_file(code, [forwarded.message_id])
 
     bot_username = (await context.bot.get_me()).username
     link = f"https://t.me/{bot_username}?start={code}"
-    await msg.reply_text(f"✅ فایل ذخیره شد.\n\n🔗 لینک اختصاصی:\n{link}")
-
-
+    await msg.reply_text(f"✅ فایل ذخیره شد.\n\nلینک اختصاصی:\n{link}")
 async def addchannel_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         return
