@@ -51,7 +51,7 @@ async def init_db():
             """
             CREATE TABLE IF NOT EXISTS files (
                 code TEXT PRIMARY KEY,
-                message_id BIGINT NOT NULL,
+                message_ids BIGINT[] NOT NULL,,
                 added_at TIMESTAMP DEFAULT NOW()
             );
             """
