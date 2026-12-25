@@ -173,7 +173,7 @@ async def check_membership_callback(update: Update, context: ContextTypes.DEFAUL
 
     await query.answer("✅ عضویت تایید شد!")
     await query.message.delete()
-    await deliver_file(query.message.chat_id, message_id, context)
+    await deliver_file(query.message.chat_id, message_ids)
 
 
 async def deliver_file(chat_id: int, message_ids: list[int]):
