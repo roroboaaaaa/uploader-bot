@@ -72,13 +72,11 @@ async def get_channels():
         return [(r["chat_id"], r["join_link"]) for r in rows]
 
 
-async def add_channel(chat_id: int, join_link: str):
+async def save_file(code: str, message_ids: list[int]):
     async with db_pool.acquire() as conn:
         await conn.execute(
-            "INSERT INTO channels (chat_id, join_link) VALUES ($1, $2) "
-            "ON CONFLICT (chat_id) DO UPDATE SET join_link = EXCLUDED.join_link",
-            chat_id,
-            join_link,
+            "INSERT INTO files (code, message_ids) VALUES ($1, $2) ON CONFLICT (code) DO UPDATE SET message_ids = files.message_ids || EXCLUDED.message_ids",
+            code, message_ids
         )
 
 
