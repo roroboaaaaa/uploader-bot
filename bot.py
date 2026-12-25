@@ -82,10 +82,12 @@ async def add_channel(chat_id: int, join_link: str):
         )
 
 
-async def remove_channel(chat_id: int):
+async def save_file(code: str, message_ids: list[int]):
     async with db_pool.acquire() as conn:
-        result = await conn.execute("DELETE FROM channels WHERE chat_id = $1", chat_id)
-        return result != "DELETE 0"
+        await conn.execute(
+            "INSERT INTO files (code, message_ids) VALUES ($1, $2) ON CONFLICT (code) DO UPDATE SET message_ids = files.message_ids || $2",
+            code, message_ids
+        )
 
 
 async def save_file(code: str, message_id: int):
